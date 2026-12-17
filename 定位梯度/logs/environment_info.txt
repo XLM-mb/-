@@ -1,0 +1,10 @@
+生成时间: 2026-12-16T14:29:27
+操作系统: Windows-11-10.0.26200-SP0
+CPU: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel (逻辑核数 20)
+Python: 3.13.0 (CPython)
+PyTorch: 2.10.0+cpu  CUDA 可用: False  (本实验仅用 CPU, float32)
+torch 线程数: 1  确定性算法: True
+numpy: 未安装
+pytest: 8.3.4
+数据集版本: two-moons-v1
+默认种子: 数据/模型/批顺序 = 0;reproducibility.DEFAULT_SEED = 20261215

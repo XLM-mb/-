@@ -1,0 +1,656 @@
+[
+  {
+    "recipe": "correct",
+    "fault_id": "-",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "PASS",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=0.595977, ratio=1.000000;梯度翻倍的参数: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "PASS",
+        "evidence": "未改变参数 0/7;不在优化器中: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "未发现故障"
+    ]
+  },
+  {
+    "recipe": "missing_zero_grad",
+    "fault_id": "F1",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "FAIL",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=1.191953, ratio=2.000000;梯度翻倍的参数: ['backbone.0.weight', 'backbone.1.bias', 'backbone.1.weight', 'backbone.4.bias', 'backbone.4.weight', 'head.bias', 'head.weight']",
+        "conclusion": "所有参数梯度跨步累加(ratio≈2.00)→ 缺少optimizer.zero_grad()"
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "PASS",
+        "evidence": "未改变参数 0/7;不在优化器中: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "所有参数梯度跨步累加(ratio≈2.00)→ 缺少optimizer.zero_grad()"
+    ]
+  },
+  {
+    "recipe": "missing_backward",
+    "fault_id": "F2",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "FAIL",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 0, 'backbone.1.weight': 0, 'backbone.1.bias': 0, 'backbone.4.weight': 0, 'backbone.4.bias': 0, 'head.weight': 0, 'head.bias': 0}",
+        "conclusion": "所有参数都没有收到梯度 → train_step中没有执行loss.backward()"
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "N/A",
+        "evidence": "本步没有任何梯度写入(见 C2)",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "N/A",
+        "evidence": "第一步没有梯度(见 C2/C3)",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "FAIL",
+        "evidence": "未改变参数 7/7;不在优化器中: []",
+        "conclusion": "参数未更新(上游已无梯度,根因见C2/C3)"
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "所有参数都没有收到梯度 → train_step中没有执行loss.backward()",
+      "参数未更新(上游已无梯度,根因见C2/C3)"
+    ]
+  },
+  {
+    "recipe": "missing_optimizer_step",
+    "fault_id": "F3",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "PASS",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=0.595977, ratio=1.000000;梯度翻倍的参数: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "FAIL",
+        "evidence": "未改变参数 7/7;不在优化器中: [];梯度存在",
+        "conclusion": "梯度存在但没有任何参数变化 → train_step中没有调用optimizer.step()"
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "梯度存在但没有任何参数变化 → train_step中没有调用optimizer.step()"
+    ]
+  },
+  {
+    "recipe": "zero_grad_after_backward",
+    "fault_id": "F4",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "FAIL",
+        "evidence": "已写入但step后为空的参数数: 7/7;例如 ['backbone.0.weight', 'backbone.1.weight']",
+        "conclusion": "梯度在backward之后被清掉 → zero_grad位于backward与step之间"
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "N/A",
+        "evidence": "第一步没有梯度(见 C2/C3)",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "FAIL",
+        "evidence": "未改变参数 7/7;不在优化器中: []",
+        "conclusion": "参数未更新(上游已无梯度,根因见C2/C3)"
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "梯度在backward之后被清掉 → zero_grad位于backward与step之间",
+      "参数未更新(上游已无梯度,根因见C2/C3)"
+    ]
+  },
+  {
+    "recipe": "evaluate_missing_eval_mode",
+    "fault_id": "F5",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "PASS",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=0.595977, ratio=1.000000;梯度翻倍的参数: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "PASS",
+        "evidence": "未改变参数 0/7;不在优化器中: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "FAIL",
+        "evidence": "评估前向 training=[True];两次评估结果一致=False;BN 统计量被修改=True",
+        "conclusion": "评估时Dropout/BN仍处于训练行为 → evaluate缺少model.eval()"
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "评估时Dropout/BN仍处于训练行为 → evaluate缺少model.eval()"
+    ]
+  },
+  {
+    "recipe": "train_missing_train_mode",
+    "fault_id": "F6",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "PASS",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=0.595977, ratio=1.000000;梯度翻倍的参数: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "PASS",
+        "evidence": "未改变参数 0/7;不在优化器中: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "FAIL",
+        "evidence": "评估之后训练前向training=[False, False]",
+        "conclusion": "评估后仍以eval模式训练 → train_one_epoch缺少model.train()"
+      }
+    ],
+    "verdict": [
+      "评估后仍以eval模式训练 → train_one_epoch缺少model.train()"
+    ]
+  },
+  {
+    "recipe": "evaluate_missing_no_grad",
+    "fault_id": "F7",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "PASS",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=0.595977, ratio=1.000000;梯度翻倍的参数: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "PASS",
+        "evidence": "未改变参数 0/7;不在优化器中: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "FAIL",
+        "evidence": "评估前向 grad_enabled=[True, True], logits.requires_grad=True",
+        "conclusion": "评估时仍在构建计算图 → evaluate缺少torch.no_grad()"
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "评估时仍在构建计算图 → evaluate缺少torch.no_grad()"
+    ]
+  },
+  {
+    "recipe": "detached_backbone",
+    "fault_id": "F8",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "FAIL",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 0, 'backbone.1.weight': 0, 'backbone.1.bias': 0, 'backbone.4.weight': 0, 'backbone.4.bias': 0, 'head.weight': 1, 'head.bias': 1};未收到梯度: ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']",
+        "conclusion": "['head'] 收到梯度而 ['backbone.0', 'backbone.1', 'backbone.4'] 没有 → 计算图在后者的输出与前者的输入之间断开(前向中存在.detach() / torch.no_grad() / 非可导操作)"
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/2",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "PASS",
+        "evidence": "‖g₁‖=0.412844, ‖g₂‖=0.412844, ratio=1.000000;梯度翻倍的参数: []",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "FAIL",
+        "evidence": "未改变参数 5/7;不在优化器中: []",
+        "conclusion": "参数未更新(上游已无梯度,根因见C2/C3)"
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "['head'] 收到梯度而 ['backbone.0', 'backbone.1', 'backbone.4'] 没有 → 计算图在后者的输出与前者的输入之间断开(前向中存在.detach() / torch.no_grad() / 非可导操作)",
+      "参数未更新(上游已无梯度,根因见C2/C3)"
+    ]
+  },
+  {
+    "recipe": "optimizer_missing_params",
+    "fault_id": "F9",
+    "checks": [
+      {
+        "check_id": "C1",
+        "question": "前向得到的loss是否有限?",
+        "status": "PASS",
+        "evidence": "loss=0.734153",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C2",
+        "question": "backward是否把梯度写入了每个可训练参数?",
+        "status": "PASS",
+        "evidence": "梯度写入次数: {'backbone.0.weight': 1, 'backbone.1.weight': 1, 'backbone.1.bias': 1, 'backbone.4.weight': 1, 'backbone.4.bias': 1, 'head.weight': 1, 'head.bias': 1}",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C3",
+        "question": "写入的梯度是否保留到step之后?",
+        "status": "PASS",
+        "evidence": "已写入但step后为空的参数数: 0/7",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C4",
+        "question": "相同输入连续两步,梯度范数是否不变?",
+        "status": "FAIL",
+        "evidence": "‖g₁‖=0.595977, ‖g₂‖=0.953642, ratio=1.600133;梯度翻倍的参数: ['backbone.0.weight', 'backbone.1.bias', 'backbone.1.weight', 'backbone.4.bias', 'backbone.4.weight']",
+        "conclusion": "只有未注册到优化器的参数在累加(optimizer.zero_grad清不到它们)→ 构造优化器时漏掉了这些参数"
+      },
+      {
+        "check_id": "C5",
+        "question": "一次step后所有参数都改变了吗?",
+        "status": "FAIL",
+        "evidence": "未改变参数 5/7;不在优化器中: ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']",
+        "conclusion": "这些参数有梯度但未注册到优化器 → 构造优化器时漏掉了参数"
+      },
+      {
+        "check_id": "C6",
+        "question": "评估前向是否关闭了梯度记录?",
+        "status": "PASS",
+        "evidence": "评估前向 grad_enabled=[False, False], logits.requires_grad=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C7",
+        "question": "评估是否在eval模式下进行且无副作用?",
+        "status": "PASS",
+        "evidence": "评估前向 training=[False];两次评估结果一致=True;BN 统计量被修改=False",
+        "conclusion": ""
+      },
+      {
+        "check_id": "C8",
+        "question": "评估之后训练是否回到train模式?",
+        "status": "PASS",
+        "evidence": "评估之后训练前向training=[True, True]",
+        "conclusion": ""
+      }
+    ],
+    "verdict": [
+      "只有未注册到优化器的参数在累加(optimizer.zero_grad清不到它们)→ 构造优化器时漏掉了这些参数",
+      "这些参数有梯度但未注册到优化器 → 构造优化器时漏掉了参数"
+    ]
+  }
+]

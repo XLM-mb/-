@@ -1,0 +1,165 @@
+..............F.FFFFFFF...............                                   [100%]
+================================== FAILURES ===================================
+_ test_training_forward_returns_to_train_mode_after_evaluation[train_missing_train_mode] _
+
+recipe = TrainingRecipe(name='train_missing_train_mode', fault_id='F6', build_model=<function build_mlp at 0x000001C652000540>,...rain_one_epoch', symptom='第一次评估后训练前向中 model.training=False(Dropout关闭、BN不更新)', fix='每个epoch开始调用model.train()', extra={})
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+loss_fn = CrossEntropyLoss()
+
+    def test_training_forward_returns_to_train_mode_after_evaluation(recipe, fixed_batch, loss_fn):
+        model, opt = _trained(recipe, fixed_batch, loss_fn, steps=1)
+        recipe.evaluate(model, _loader(fixed_batch), loss_fn)  # 评估会把模型切到 eval
+        with record_forward_context(model) as records:
+            recipe.train_one_epoch(model, _loader(fixed_batch), loss_fn, opt, step_fn=recipe.train_step)
+>       assert records and all(r.training for r in records), (
+            f"评估之后训练前向的 training 标志: {[r.training for r in records]}")
+E       AssertionError: 评估之后训练前向的 training 标志: [False, False]
+E       assert ([ForwardRecord(training=False, grad_enabled=True), ForwardRecord(training=False, grad_enabled=True)] and False)
+E        +  where False = all(<generator object test_training_forward_returns_to_train_mode_after_evaluation.<locals>.<genexpr> at 0x000001C65560DC00>)
+
+tests\test_eval_mode_and_no_grad.py:67: AssertionError
+___________ test_localizer_pinpoints_root_cause[missing_zero_grad] ____________
+
+name = 'missing_zero_grad'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 所有参数梯度跨步累加(ratio≈2.00)→ 缺少optimizer.zero_grad()
+E       assert '缺少 optimizer.zero_grad()' in '所有参数梯度跨步累加(ratio≈2.00)→ 缺少optimizer.zero_grad()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+____________ test_localizer_pinpoints_root_cause[missing_backward] ____________
+
+name = 'missing_backward'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 所有参数都没有收到梯度 → train_step中没有执行loss.backward()
+E       assert '没有执行 loss.backward()' in '所有参数都没有收到梯度 → train_step中没有执行loss.backward()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+_________ test_localizer_pinpoints_root_cause[missing_optimizer_step] _________
+
+name = 'missing_optimizer_step'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 梯度存在但没有任何参数变化 → train_step中没有调用optimizer.step()
+E       assert '没有调用 optimizer.step()' in '梯度存在但没有任何参数变化 → train_step中没有调用optimizer.step()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+________ test_localizer_pinpoints_root_cause[zero_grad_after_backward] ________
+
+name = 'zero_grad_after_backward'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 梯度在backward之后被清掉 → zero_grad位于backward与step之间
+E       assert 'zero_grad 位于 backward 与 step 之间' in '梯度在backward之后被清掉 → zero_grad位于backward与step之间'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+_______ test_localizer_pinpoints_root_cause[evaluate_missing_eval_mode] _______
+
+name = 'evaluate_missing_eval_mode'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 评估时Dropout/BN仍处于训练行为 → evaluate缺少model.eval()
+E       assert '缺少 model.eval()' in '评估时Dropout/BN仍处于训练行为 → evaluate缺少model.eval()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+________ test_localizer_pinpoints_root_cause[train_missing_train_mode] ________
+
+name = 'train_missing_train_mode'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 评估后仍以eval模式训练 → train_one_epoch缺少model.train()
+E       assert '缺少 model.train()' in '评估后仍以eval模式训练 → train_one_epoch缺少model.train()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+________ test_localizer_pinpoints_root_cause[evaluate_missing_no_grad] ________
+
+name = 'evaluate_missing_no_grad'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 评估时仍在构建计算图 → evaluate缺少torch.no_grad()
+E       assert '缺少 torch.no_grad()' in '评估时仍在构建计算图 → evaluate缺少torch.no_grad()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\torch\_subclasses\functional_tensor.py:283
+  D:\定位梯度\.venv\Lib\site-packages\torch\_subclasses\functional_tensor.py:283: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:84.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+---- generated xml file: C:\Users\HP\AppData\Local\Temp\tmpovm6mo1k\r.xml -----
+=========================== short test summary info ===========================
+FAILED tests/test_eval_mode_and_no_grad.py::test_training_forward_returns_to_train_mode_after_evaluation[train_missing_train_mode]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[missing_zero_grad]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[missing_backward]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[missing_optimizer_step]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[zero_grad_after_backward]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[evaluate_missing_eval_mode]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[train_missing_train_mode]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[evaluate_missing_no_grad]
+8 failed, 30 passed, 1 warning in 2.87s

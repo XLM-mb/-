@@ -1,0 +1,271 @@
+.........FF.....FFFFFFF........FF.FF..                                   [100%]
+================================== FAILURES ===================================
+_____________ test_overfits_single_fixed_batch[detached_backbone] _____________
+
+recipe = TrainingRecipe(name='detached_backbone', fault_id='F8', build_model=<function build_detached_backbone_mlp at 0x000001B...='model.forward', symptom='head参数有梯度,backbone 参数.grad为None(钩子未触发)→ 计算图在backbone输出处断开', fix='删除前向中的.detach()', extra={})
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+loss_fn = CrossEntropyLoss()
+
+    def test_overfits_single_fixed_batch(recipe, fixed_batch, loss_fn):
+        model = recipe.build_model(seed=0, dropout=0.0)
+        opt = recipe.build_optimizer(model, lr=0.1, momentum=0.9)
+        model.train()
+        losses = []
+        for i in range(100):
+            torch.manual_seed(i)
+            losses.append(recipe.train_step(model, fixed_batch, loss_fn, opt))
+>       assert losses[-1] < 0.2 * losses[0], f"100 步后 loss {losses[0]:.4f} → {losses[-1]:.4f},未明显下降"
+E       AssertionError: 100 步后 loss 0.7069 → 0.2930,未明显下降
+E       assert 0.29304829239845276 < (0.2 * 0.7069485783576965)
+
+tests\test_end_to_end_convergence.py:19: AssertionError
+_______ test_fit_reaches_target_validation_accuracy[detached_backbone] ________
+
+recipe = TrainingRecipe(name='detached_backbone', fault_id='F8', build_model=<function build_detached_backbone_mlp at 0x000001B...='model.forward', symptom='head参数有梯度,backbone 参数.grad为None(钩子未触发)→ 计算图在backbone输出处断开', fix='删除前向中的.detach()', extra={})
+loaders = {'test': <torch.utils.data.dataloader.DataLoader object at 0x000001B53853A470>, 'train': <torch.utils.data.dataloader.DataLoader object at 0x000001B5385EE520>, 'val': <torch.utils.data.dataloader.DataLoader object at 0x000001B538557890>}
+
+    def test_fit_reaches_target_validation_accuracy(recipe, loaders):
+        history = fit_recipe(recipe, loaders, epochs=15, lr=0.1, seed=0)
+        best_val = max(r["val_acc"] for r in history if r["epoch"] != "final_test")
+>       assert best_val >= TARGET_VAL_ACC, f"最佳验证准确率 {best_val:.4f} < {TARGET_VAL_ACC}"
+E       AssertionError: 最佳验证准确率 0.8533 < 0.95
+E       assert 0.853333 >= 0.95
+
+tests\test_end_to_end_convergence.py:25: AssertionError
+___________ test_localizer_pinpoints_root_cause[missing_zero_grad] ____________
+
+name = 'missing_zero_grad'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 所有参数梯度跨步累加(ratio≈2.00)→ 缺少optimizer.zero_grad()
+E       assert '缺少 optimizer.zero_grad()' in '所有参数梯度跨步累加(ratio≈2.00)→ 缺少optimizer.zero_grad()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+____________ test_localizer_pinpoints_root_cause[missing_backward] ____________
+
+name = 'missing_backward'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 所有参数都没有收到梯度 → train_step中没有执行loss.backward()
+E       assert '没有执行 loss.backward()' in '所有参数都没有收到梯度 → train_step中没有执行loss.backward()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+_________ test_localizer_pinpoints_root_cause[missing_optimizer_step] _________
+
+name = 'missing_optimizer_step'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 梯度存在但没有任何参数变化 → train_step中没有调用optimizer.step()
+E       assert '没有调用 optimizer.step()' in '梯度存在但没有任何参数变化 → train_step中没有调用optimizer.step()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+________ test_localizer_pinpoints_root_cause[zero_grad_after_backward] ________
+
+name = 'zero_grad_after_backward'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 梯度在backward之后被清掉 → zero_grad位于backward与step之间
+E       assert 'zero_grad 位于 backward 与 step 之间' in '梯度在backward之后被清掉 → zero_grad位于backward与step之间'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+_______ test_localizer_pinpoints_root_cause[evaluate_missing_eval_mode] _______
+
+name = 'evaluate_missing_eval_mode'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 评估时Dropout/BN仍处于训练行为 → evaluate缺少model.eval()
+E       assert '缺少 model.eval()' in '评估时Dropout/BN仍处于训练行为 → evaluate缺少model.eval()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+________ test_localizer_pinpoints_root_cause[train_missing_train_mode] ________
+
+name = 'train_missing_train_mode'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 评估后仍以eval模式训练 → train_one_epoch缺少model.train()
+E       assert '缺少 model.train()' in '评估后仍以eval模式训练 → train_one_epoch缺少model.train()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+________ test_localizer_pinpoints_root_cause[evaluate_missing_no_grad] ________
+
+name = 'evaluate_missing_no_grad'
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+
+    @pytest.mark.parametrize("name", list(RECIPES))
+    def test_localizer_pinpoints_root_cause(name, fixed_batch):
+        report = FaultLocalizer(RECIPES[name], fixed_batch, seed=0).run()
+        expected_checks, keyword = EXPECTED_FAILED_CHECKS[name]
+        assert [c.check_id for c in report.failed] == expected_checks
+        first = report.to_dict()["verdict"][0]
+>       assert keyword in first, first
+E       AssertionError: 评估时仍在构建计算图 → evaluate缺少torch.no_grad()
+E       assert '缺少 torch.no_grad()' in '评估时仍在构建计算图 → evaluate缺少torch.no_grad()'
+
+tests\test_fault_localizer_verdicts.py:29: AssertionError
+____ test_backward_writes_gradient_into_every_parameter[detached_backbone] ____
+
+recipe = TrainingRecipe(name='detached_backbone', fault_id='F8', build_model=<function build_detached_backbone_mlp at 0x000001B...='model.forward', symptom='head参数有梯度,backbone 参数.grad为None(钩子未触发)→ 计算图在backbone输出处断开', fix='删除前向中的.detach()', extra={})
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+loss_fn = CrossEntropyLoss()
+
+    def test_backward_writes_gradient_into_every_parameter(recipe, fixed_batch, loss_fn):
+        """backward 必须恰好向每个可训练参数写入一次梯度(钩子计数 == 1)。"""
+        model, opt = _fresh(recipe)
+        with count_gradient_accumulations(model) as counter:
+            _step(recipe, model, fixed_batch, loss_fn, opt)
+        names = [n for n, p in model.named_parameters() if p.requires_grad]
+        not_reached = [n for n in names if counter[n] != 1]
+>       assert not not_reached, f"backward 未写入梯度的参数: {not_reached}"
+E       AssertionError: backward 未写入梯度的参数: ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']
+E       assert not ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']
+
+tests\test_training_step_gradient_flow.py:34: AssertionError
+_ test_every_parameter_has_finite_nonzero_grad_after_step[detached_backbone] __
+
+recipe = TrainingRecipe(name='detached_backbone', fault_id='F8', build_model=<function build_detached_backbone_mlp at 0x000001B...='model.forward', symptom='head参数有梯度,backbone 参数.grad为None(钩子未触发)→ 计算图在backbone输出处断开', fix='删除前向中的.detach()', extra={})
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+loss_fn = CrossEntropyLoss()
+
+    def test_every_parameter_has_finite_nonzero_grad_after_step(recipe, fixed_batch, loss_fn):
+        model, opt = _fresh(recipe)
+        _step(recipe, model, fixed_batch, loss_fn, opt)
+        bad = {n: info for n, info in gradient_summary(model).items()
+               if info.is_none or not info.finite or info.norm == 0.0}
+>       assert not bad, f"step 结束时梯度缺失/为零/非有限: {sorted(bad)}"
+E       AssertionError: step 结束时梯度缺失/为零/非有限: ['backbone.0.weight', 'backbone.1.bias', 'backbone.1.weight', 'backbone.4.bias', 'backbone.4.weight']
+E       assert not {'backbone.0.weight': GradInfo(is_none=True, norm=0.0, finite=True), 'backbone.1.bias': GradInfo(is_none=True, norm=0....: GradInfo(is_none=True, norm=0.0, finite=True), 'backbone.4.bias': GradInfo(is_none=True, norm=0.0, finite=True), ...}
+
+tests\test_training_step_gradient_flow.py:42: AssertionError
+_______ test_every_parameter_changes_after_one_step[detached_backbone] ________
+
+recipe = TrainingRecipe(name='detached_backbone', fault_id='F8', build_model=<function build_detached_backbone_mlp at 0x000001B...='model.forward', symptom='head参数有梯度,backbone 参数.grad为None(钩子未触发)→ 计算图在backbone输出处断开', fix='删除前向中的.detach()', extra={})
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+loss_fn = CrossEntropyLoss()
+
+    def test_every_parameter_changes_after_one_step(recipe, fixed_batch, loss_fn):
+        model, opt = _fresh(recipe)
+        before = snapshot_parameters(model)
+        _step(recipe, model, fixed_batch, loss_fn, opt)
+        unchanged = [n for n, d in parameter_changes(before, model).items() if d == 0.0]
+>       assert not unchanged, f"一次 step 后未改变的参数: {unchanged}"
+E       AssertionError: 一次 step 后未改变的参数: ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']
+E       assert not ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']
+
+tests\test_training_step_gradient_flow.py:63: AssertionError
+___ test_sgd_update_matches_formula_for_every_parameter[detached_backbone] ____
+
+recipe = TrainingRecipe(name='detached_backbone', fault_id='F8', build_model=<function build_detached_backbone_mlp at 0x000001B...='model.forward', symptom='head参数有梯度,backbone 参数.grad为None(钩子未触发)→ 计算图在backbone输出处断开', fix='删除前向中的.detach()', extra={})
+fixed_batch = (tensor([[ 1.7946e+00,  6.0770e-01,  2.0039e+00,  8.1587e-02,  7.1924e-01],
+        [-1.2594e+00,  1.2552e+00,  7.3305..., 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1,
+        0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0]))
+loss_fn = CrossEntropyLoss()
+
+    def test_sgd_update_matches_formula_for_every_parameter(recipe, fixed_batch, loss_fn):
+        """公式 θ' = θ − η·∇L(θ) 逐参数核对:∇L 由独立的参考计算(同一输入、同一 Dropout 掩码)得到。"""
+        from gradloc.mlp_model import build_mlp
+    
+        lr = 0.05
+        model, opt = _fresh(recipe, lr=lr)
+        # 参考模型永远使用正确结构与同一初始化(即使被测模型含 detach 故障,参考梯度依然完整)
+        reference = build_mlp(seed=0)
+        reference.train()
+        torch.manual_seed(123)
+        loss_fn(reference(fixed_batch[0]), fixed_batch[1]).backward()
+        expected = {n: p.detach() - lr * p.grad for n, p in reference.named_parameters()}
+        # 先让 model 带上一份"陈旧梯度",用于暴露缺少 zero_grad 的累加问题
+        torch.manual_seed(999)
+        loss_fn(model(fixed_batch[0]), fixed_batch[1]).backward()
+        _step(recipe, model, fixed_batch, loss_fn, opt)
+        mismatched = [n for n, p in model.named_parameters()
+                      if not torch.allclose(p.detach(), expected[n], rtol=1e-5, atol=1e-7)]
+>       assert not mismatched, f"不满足 θ'=θ−η∇L 的参数: {mismatched}"
+E       AssertionError: 不满足 θ'=θ−η∇L 的参数: ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']
+E       assert not ['backbone.0.weight', 'backbone.1.weight', 'backbone.1.bias', 'backbone.4.weight', 'backbone.4.bias']
+
+tests\test_training_step_gradient_flow.py:84: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\torch\_subclasses\functional_tensor.py:283
+  D:\定位梯度\.venv\Lib\site-packages\torch\_subclasses\functional_tensor.py:283: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:84.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+---- generated xml file: C:\Users\HP\AppData\Local\Temp\tmpwjab5iun\r.xml -----
+=========================== short test summary info ===========================
+FAILED tests/test_end_to_end_convergence.py::test_overfits_single_fixed_batch[detached_backbone]
+FAILED tests/test_end_to_end_convergence.py::test_fit_reaches_target_validation_accuracy[detached_backbone]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[missing_zero_grad]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[missing_backward]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[missing_optimizer_step]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[zero_grad_after_backward]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[evaluate_missing_eval_mode]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[train_missing_train_mode]
+FAILED tests/test_fault_localizer_verdicts.py::test_localizer_pinpoints_root_cause[evaluate_missing_no_grad]
+FAILED tests/test_training_step_gradient_flow.py::test_backward_writes_gradient_into_every_parameter[detached_backbone]
+FAILED tests/test_training_step_gradient_flow.py::test_every_parameter_has_finite_nonzero_grad_after_step[detached_backbone]
+FAILED tests/test_training_step_gradient_flow.py::test_every_parameter_changes_after_one_step[detached_backbone]
+FAILED tests/test_training_step_gradient_flow.py::test_sgd_update_matches_formula_for_every_parameter[detached_backbone]
+13 failed, 25 passed, 1 warning in 2.65s
